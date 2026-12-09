@@ -1,0 +1,8 @@
+# Do not publish real credentials or Kubernetes access files.
+.env
+.env.*
+!.env.example
+secrets.yaml
+secrets.local.yaml
+*.kubeconfig
+*kubeconfig.b64

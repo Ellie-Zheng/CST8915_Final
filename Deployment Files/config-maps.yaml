@@ -1,0 +1,15 @@
+# Non-sensitive application settings shared by the order-processing services.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bestbuy-config
+data:
+  ORDER_QUEUE_NAME: "orders"
+  ORDER_DB_API: "cosmosdbsql"
+  AZURE_COSMOS_RESOURCEENDPOINT: "https://cst8915final-ellie-cosmos.documents.azure.com:443/"
+  ORDER_DB_NAME: "orderdb"
+  ORDER_DB_CONTAINER_NAME: "orders"
+  # Cosmos DB container partition key path: /storeId
+  ORDER_DB_PARTITION_KEY: "storeId"
+  ORDER_DB_PARTITION_VALUE: "bestbuy"
+  USE_WORKLOAD_IDENTITY_AUTH: "false"

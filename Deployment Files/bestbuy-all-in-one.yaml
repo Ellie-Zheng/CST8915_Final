@@ -1,0 +1,382 @@
+# CST8915 Final Project: five application microservices.
+# Apply ConfigMap and create the real Secret before applying this manifest.
+# Azure Service Bus, Cosmos DB and Synapse are managed services outside AKS.
+# Create Services first so Nginx can resolve the backend DNS names.
+# Internal API, accessible by service DNS within AKS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+spec:
+  type: ClusterIP
+  selector:
+    app: order-service
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+---
+# Internal API, accessible by service DNS within AKS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: makeline-service
+spec:
+  type: ClusterIP
+  selector:
+    app: makeline-service
+  ports:
+    - name: http
+      port: 3001
+      targetPort: 3001
+---
+# Internal API, accessible by service DNS within AKS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: product-service
+spec:
+  type: ClusterIP
+  selector:
+    app: product-service
+  ports:
+    - name: http
+      port: 3002
+      targetPort: 3002
+---
+# Public customer storefront; Azure assigns the external IP.
+apiVersion: v1
+kind: Service
+metadata:
+  name: store-front
+spec:
+  type: LoadBalancer
+  selector:
+    app: store-front
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+# Internal employee portal; access it through authenticated kubectl port-forward.
+apiVersion: v1
+kind: Service
+metadata:
+  name: store-admin
+spec:
+  type: ClusterIP
+  selector:
+    app: store-admin
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8081
+---
+# Deployment for order-service; use a single replica for this low-load prototype.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: order-service
+          image: elliezhengdev/order-service:final
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # Bind Fastify to the container network interface.
+            - name: FASTIFY_ADDRESS
+              value: "0.0.0.0"
+            - name: ORDER_QUEUE_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: bestbuy-config
+                  key: ORDER_QUEUE_NAME
+            # Sender receives only the Service Bus Send credential.
+            - name: AZURE_SERVICEBUS_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: bestbuy-secrets
+                  key: SERVICEBUS_SEND_CONNECTION_STRING
+          # Keep resource usage small while allowing sufficient startup capacity.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          # Health endpoints from the Lab 8 starter code.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 18
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+# Deployment for makeline-service; use a single replica for this low-load prototype.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: makeline-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: makeline-service
+  template:
+    metadata:
+      labels:
+        app: makeline-service
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: makeline-service
+          image: elliezhengdev/makeline-service:final
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3001
+          # Use managed Service Bus and Cosmos DB instead of RabbitMQ and MongoDB Pods.
+          envFrom:
+            - configMapRef:
+                name: bestbuy-config
+          env:
+            # Consumer receives only the Service Bus Listen credential.
+            - name: AZURE_SERVICEBUS_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: bestbuy-secrets
+                  key: SERVICEBUS_LISTEN_CONNECTION_STRING
+            - name: ORDER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bestbuy-secrets
+                  key: COSMOS_DB_KEY
+          # Keep resource usage small while allowing sufficient startup capacity.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          # Health endpoints from the Lab 8 starter code.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 18
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+# Deployment for product-service; use a single replica for this low-load prototype.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: product-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: product-service
+  template:
+    metadata:
+      labels:
+        app: product-service
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: product-service
+          image: elliezhengdev/product-service:final
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3002
+          # AI Service is intentionally not deployed; the catalog is managed manually.
+          # Keep resource usage small while allowing sufficient startup capacity.
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          # Health endpoints from the Lab 8 starter code.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 18
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+# Deployment for store-front; use a single replica for this low-load prototype.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store-front
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: store-front
+  template:
+    metadata:
+      labels:
+        app: store-front
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: store-front
+          image: elliezhengdev/store-front:final
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          # Nginx uses the order-service and product-service DNS names in the cluster.
+          # Keep resource usage small while allowing sufficient startup capacity.
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          # Health endpoints from the Lab 8 starter code.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 18
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+# Deployment for store-admin; use a single replica for this low-load prototype.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: store-admin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: store-admin
+  template:
+    metadata:
+      labels:
+        app: store-admin
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: store-admin
+          image: elliezhengdev/store-admin:final
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8081
+          # Nginx uses the makeline-service, order-service and product-service DNS names.
+          # Keep resource usage small while allowing sufficient startup capacity.
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          # Health endpoints from the Lab 8 starter code.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 18
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
