@@ -25,7 +25,7 @@ This is an educational prototype, not an official Best Buy application.
 
 | Component | Source Code | Docker Hub Image | Successful GitHub Actions Run | Verified AKS Tag |
 | --- | --- | --- | --- | --- |
-| Store Front | [store-front-final](https://github.com/Ellie-Zheng/store-front-final) | [store-front:final](https://hub.docker.com/r/elliezhengdev/store-front/tags) | [Run 48642232385](https://github.com/Ellie-Zheng/store-front-final/actions/runs/48642232385) | `final-48642232385-1` |
+| Store Front | [store-front-final](https://github.com/Ellie-Zheng/store-front-final) | [store-front:final](https://hub.docker.com/r/elliezhengdev/store-front/tags) | [Run 48715978274](https://github.com/Ellie-Zheng/store-front-final/actions/runs/48715978274) | `final-48715978274-1` |
 | Store Admin | [store-admin-final](https://github.com/Ellie-Zheng/store-admin-final) | [store-admin:final](https://hub.docker.com/r/elliezhengdev/store-admin/tags) | [Run 48640607147](https://github.com/Ellie-Zheng/store-admin-final/actions/runs/48640607147) | `final-48640607147-1` |
 | Order Service | [order-service-final](https://github.com/Ellie-Zheng/order-service-final) | [order-service:final](https://hub.docker.com/r/elliezhengdev/order-service/tags) | [Run 48640859882](https://github.com/Ellie-Zheng/order-service-final/actions/runs/48640859882) | `final-48640859882-1` |
 | Product Service | [product-service-final](https://github.com/Ellie-Zheng/product-service-final) | [product-service:final](https://hub.docker.com/r/elliezhengdev/product-service/tags) | [Run 48640897605](https://github.com/Ellie-Zheng/product-service-final/actions/runs/48640897605) | `final-48640897605-1` |
