@@ -9,7 +9,9 @@
 
 ## Demo Video
 
-🎥 [Watch Demo Video]() — TODO: Add the final YouTube link.
+🎥 [Watch Demo Video](https://youtu.be/ee86o1-lGAM)
+
+> **Recording Note:** The order fulfillment segment was re-recorded to correct an initial order selection mistake. The analytics results reflect the previously validated data snapshot.
 
 ---
 
@@ -79,7 +81,7 @@ flowchart LR
 | Product Service | Rust | Serve the electronics catalog | ClusterIP, 3002 |
 | Makeline Service | Go / Gin | Receive, persist and fulfill orders | ClusterIP, 3001 |
 
-**Order lifecycle:** Store Front submits a checkout; Order Service publishes it to Service Bus before returning HTTP 201. When an employee fetches orders, Makeline Service receives messages in Peek-Lock mode, persists orders in Cosmos DB, then completes the messages. The employee fulfills the order, updating the existing document's status without losing its items. Pending = 0, Processing = 1, Complete = 2.
+**Order lifecycle:** Store Front submits a checkout; Order Service publishes it to Service Bus before returning HTTP 201. When an employee fetches orders, Makeline Service receives messages in Peek-Lock mode, persists orders in Cosmos DB, then completes the messages. The employee fulfills the order, updating the existing document's status without losing its items. Pending = 0, Processing = 1 (reserved for future use), Complete = 2. The current prototype transitions directly from Pending to Complete.
 
 Stable order IDs also identify messages and Cosmos DB documents. A duplicate document insert is handled without overwriting existing order status. Failed writes cause messages to be abandoned for redelivery; invalid messages can be dead-lettered. This is at-least-once handling with duplicate protection, not an exactly-once guarantee.
 
