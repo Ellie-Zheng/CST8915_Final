@@ -6,3 +6,6 @@ secrets.yaml
 secrets.local.yaml
 *.kubeconfig
 *kubeconfig.b64
+
+# Keep the five independent service repositories out of the submission repository.
+/services/
